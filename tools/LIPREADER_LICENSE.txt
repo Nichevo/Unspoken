@@ -1,0 +1,10 @@
+Lip reading model for Unspoken
+
+Converted from Auto-AVSR (https://github.com/mpc001/auto_avsr), code under the
+Apache License 2.0, checkpoint vsr_trlrs2lrs3vox2avsp_base.pth.
+The checkpoint was trained on LRS2, LRS3, VoxCeleb2 and AVSpeech, whose terms
+restrict use to non-commercial research. Use this model for personal,
+non-commercial purposes only and do not redistribute it.
+
+Reference: P. Ma et al., "Auto-AVSR: Audio-Visual Speech Recognition with
+Automatic Labels", ICASSP 2023.

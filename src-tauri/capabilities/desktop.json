@@ -1,0 +1,7 @@
+{
+  "identifier": "desktop",
+  "description": "Desktop-only: file dialog for the lip reading model",
+  "platforms": ["windows", "linux", "macOS"],
+  "windows": ["main"],
+  "permissions": ["dialog:default"]
+}

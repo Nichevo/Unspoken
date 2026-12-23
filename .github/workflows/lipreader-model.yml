@@ -1,0 +1,52 @@
+name: Build lip reading model
+
+# Run by hand. Exports Auto-AVSR to ONNX and attaches it to a DRAFT release,
+# which only people with write access to the repo can see.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install onnx==1.17.0 onnxruntime==1.20.1 sentencepiece gdown "numpy<2"
+          git clone --depth 1 https://github.com/mpc001/auto_avsr.git
+      - name: Download checkpoint
+        run: |
+          set -o pipefail
+          # vsr_trlrs2lrs3vox2avsp_base.pth (20.3% WER on LRS3)
+          gdown 1r1kx7l9sWnDOCnaFHIGvOtzuhFyFA88_ -O vsr.pth 2>&1 | tee log.txt
+          ls -la vsr.pth
+      - name: Export
+        run: |
+          set -o pipefail
+          cd auto_avsr
+          python ../tools/export_lipreader.py ../vsr.pth ../out 2>&1 | tee ../log.txt
+      - name: Show error
+        if: failure()
+        run: |
+          msg=$(tail -n 60 log.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Export failed::$msg"
+      - name: Package
+        run: |
+          cp tools/LIPREADER_LICENSE.txt out/LICENSE.txt
+          cd out && zip -0 ../lipreader-model.zip encoder.onnx decoder.onnx tokens.txt LICENSE.txt && cd ..
+          ls -la lipreader-model.zip
+          msg=$(grep -E "diff|agree|MB" log.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=Export checks::$msg"
+      - name: Attach to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view lipreader-model >/dev/null 2>&1 || gh release create lipreader-model --draft --title "Lip reading model (private draft)" --notes "Download lipreader-model.zip and install it from the Unspoken Windows app. Research-licence model: see LICENSE.txt in the zip."
+          gh release upload lipreader-model lipreader-model.zip --clobber

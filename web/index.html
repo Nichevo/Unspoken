@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unspoken</title>
+<meta name="claude:search" content="Unspoken, a body language reader that analyses a photo, video or live camera feed on-device. It tracks posture, hand gestures, facial expression and gaze, then lists likely cues with confidence levels and caveats. Dark navy analysis console with a skeleton overlay, indicator bars and a video timeline, similar to a pose-tracking or nonverbal behaviour analysis tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#24306a;--ink:#eef1ff;--mute:#a9b2dd;--c1:#3b4fd8;--c2:#4fc1c6;--c3:#f7e463;--c4:#e8452c}
+:root[data-theme=light]{color-scheme:light;--bg:#0b1433}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.5vw,46px);font-weight:800}
+h2{font-size:20px;font-weight:800}
+h3{font-size:15px;font-weight:700;color:var(--mute);margin:18px 0 8px}
+a{color:var(--c2)}
+header{max-width:1240px;margin:0 auto;padding:22px 16px 10px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+header p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.scale{height:6px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4))}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.pri,.btn.pri{background:var(--c2);border-color:var(--c2);color:#0b1433}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:3px solid var(--c3);outline-offset:2px}
+label.tog{display:inline-flex;gap:8px;align-items:center;color:var(--mute);min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--c2)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#stage{position:relative;background:#060c22;border-radius:14px;overflow:hidden;min-height:340px;display:grid;place-items:center;border:1px dashed var(--line)}
+#stage.has{border-style:solid}
+#stage.drag{border-color:var(--c3)}
+#media{position:relative;display:none;max-width:100%}
+#stage.has #media{display:block}
+#media img,#media video,#media canvas{display:block;max-width:100%;max-height:70vh;width:auto;height:auto}
+#media canvas{position:absolute;inset:0;width:100%;height:100%;max-height:none;pointer-events:none}
+#stage.has #empty{display:none}
+#empty{text-align:center;padding:30px 20px;color:var(--mute)}
+#empty svg{width:min(260px,60%);height:auto}
+#empty strong{display:block;color:var(--ink);font-size:18px;margin:10px 0 4px}
+#status{font-size:14px;color:var(--mute);margin-top:8px;min-height:22px}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;width:0;background:var(--c2);transition:width .2s}
+#vidctl{display:none;margin-top:10px}
+#vidctl.on{display:flex}
+#tl{width:100%;height:120px;display:block;margin-top:10px;background:var(--panel);border-radius:10px;cursor:pointer}
+#tlwrap{display:none}
+#tlwrap.on{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend b{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:16px;border:1px solid var(--line)}
+#read{font-size:17px}
+#read p{margin:6px 0 0}
+.ind{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.ind .t{height:12px;background:#0b1433;border-radius:6px;position:relative;overflow:hidden}
+.ind .t i{position:absolute;top:0;bottom:0;left:0;border-radius:6px}
+.ind .t::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--line)}
+.ind em{font-style:normal;color:var(--mute);text-align:right}
+.cue{padding:10px 0;border-top:1px solid var(--line)}
+.cue:first-of-type{border-top:0}
+.cue .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cue b{font-weight:700}
+.pill{font-size:13px;padding:1px 8px;border-radius:999px;white-space:nowrap;color:#0b1433;font-weight:700}
+.cue p{margin:3px 0 0;font-size:14px;color:var(--mute)}
+.cue p span{color:var(--ink)}
+.cue .when{font-size:13px;color:var(--c2)}
+.cue .when button{min-height:28px;padding:0 8px;font-size:13px;margin:4px 4px 0 0;border-radius:6px}
+.none{color:var(--mute);font-size:14px}
+#liptext .ln{padding:8px 0;border-top:1px solid var(--line)}
+#liptext .ln b{font-family:"Red Hat Display",sans-serif;font-size:17px}
+#liptext .ln small{display:block;color:var(--mute)}
+[hidden]{display:none!important}
+#caveats{max-width:1240px;margin:0 auto;padding:4px 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+#caveats div{border-top:3px solid var(--c4);padding-top:10px}
+#caveats div:nth-child(2){border-color:var(--c3)}
+#caveats div:nth-child(3){border-color:var(--c2)}
+#caveats div:nth-child(4){border-color:var(--c1)}
+#caveats p{margin:6px 0 0;color:var(--mute);font-size:15px}
+#modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:5}
+#modal.on{display:grid}
+#modal .card{max-width:520px}
+#modal p{color:var(--mute)}
+code{background:#0b1433;padding:2px 6px;border-radius:4px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="scale"></div>
+<header>
+  <div>
+    <h1>Unspoken</h1>
+    <p>Drop in a photo or video of a person. It tracks posture, hands, face and gaze in this browser, then lists the cues it sees with how sure it is. Nothing is uploaded.</p>
+  </div>
+  <div class="bar">
+    <label class="btn pri" for="file">Open photo or video<input id="file" type="file" accept="image/*,video/*"></label>
+    <button id="cam" type="button">Live camera</button>
+    <button id="flip" type="button" hidden>Switch camera</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div id="stage">
+      <div id="empty">
+        <svg viewBox="0 0 200 160" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-width="5"><path d="M100 46v48M100 94l-22 52M100 94l22 52" stroke="#3b4fd8"/><path d="M66 60h68M66 60l-14 36M134 60l18-30" stroke="#4fc1c6"/><circle cx="100" cy="28" r="16" stroke="#f7e463"/></g><g fill="#e8452c"><circle cx="66" cy="60" r="5"/><circle cx="134" cy="60" r="5"/><circle cx="52" cy="96" r="5"/><circle cx="152" cy="30" r="5"/><circle cx="100" cy="94" r="5"/></g></svg>
+        <strong>Drop a photo or video here</strong>
+        Works best with one person, upper body visible, face toward the camera.
+      </div>
+      <div id="media"></div>
+    </div>
+    <div id="status">Loading the on-device models…</div>
+    <div class="prog" id="prog"><i></i></div>
+    <div class="bar" id="vidctl">
+      <button id="play" type="button">Play and analyse</button>
+      <button id="restart" type="button">Restart</button>
+      <label class="tog"><input type="checkbox" id="ov" checked> Show tracking overlay</label>
+    </div>
+    <div id="tlwrap">
+      <canvas id="tl" aria-label="Indicator timeline, click to jump"></canvas>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card" id="read">
+      <h2>Overall read</h2>
+      <p class="none">Waiting for a photo or video.</p>
+    </div>
+    <div class="card">
+      <h2>Indicators</h2>
+      <div id="inds"></div>
+      <p class="none" style="margin:8px 0 0">Centre line is neutral. The number is how much evidence there is, not how true it is.</p>
+    </div>
+    <div class="card">
+      <div class="bar" style="justify-content:space-between"><h2>Cues seen</h2><button id="copy" type="button" disabled>Copy report</button></div>
+      <div id="cues"><p class="none">No cues yet.</p></div>
+    </div>
+    <div class="card" id="lipcard" hidden>
+      <h2>Lip reading <small style="color:var(--mute);font-weight:400;font-size:14px">experimental</small></h2>
+      <p class="none" id="lipstat">Checking for the lip reading model…</p>
+      <div class="bar">
+        <button id="lipinstall" type="button">Install model…</button>
+        <button id="lipvid" type="button" disabled>Lip read this video</button>
+        <label class="tog"><input type="checkbox" id="liplive"> Lip read live camera</label>
+      </div>
+      <div class="prog" id="lipprog" style="display:none"><i></i></div>
+      <div id="liptext"></div>
+      <p class="none" style="margin-top:8px">English only. Needs a clear, front-on view of the mouth. Even then expect roughly 1 word in 4 to be wrong, and far more on poor video. Treat the text as a guess, never as a record of what was said.</p>
+    </div>
+  </aside>
+</main>
+
+<section id="caveats">
+  <div><h2>Clusters, not single cues</h2><p>One gesture means little. Crossed arms can be cold, comfortable or habit. Readings get firmer only when several cues point the same way, and when they change against the person's own baseline.</p></div>
+  <div><h2>Not a lie detector</h2><p>No body language cue reliably shows deception. Signs of stress look the same in an honest person who is nervous. This tool makes no truth or intent claims.</p></div>
+  <div><h2>Context and culture</h2><p>Eye contact, smiling, touch and space mean different things across cultures, ages, neurotypes and situations. Read cues as questions to ask, not answers.</p></div>
+  <div><h2>Private by design</h2><p>Pose, hand and face tracking run in this browser with MediaPipe models. Images and video never leave the device. Get the person's consent before analysing them.</p></div>
+</section>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="card">
+    <h2 id="mt">Camera not available here</h2>
+    <p>This hosted page runs in a protected frame that blocks camera access. Record a short clip and open it as a video instead, or use the Unspoken app for Windows or Android, where the live camera works.</p>
+    <p id="mdetail"></p>
+    <button id="mclose" type="button" class="pri">OK</button>
+  </div>
+</div>
+
+<script type="module">
+import {FilesetResolver,PoseLandmarker,FaceLandmarker,GestureRecognizer,DrawingUtils} from "./lib/vision_bundle.js";
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=s=>{s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')};
+
+// ---------- cue catalogue ----------
+// g: group, n: name, m: what it often signals, a: other explanations, k: indicator effects
+const CUE={
+ armsCrossed:{g:'Posture',n:'Arms crossed',m:'Often read as guarded or closed off',a:'Also common when cold, comfortable, posing or simply resting the arms',k:{open:-1,tense:.3}},
+ handsHips:{g:'Posture',n:'Hands on hips',m:'Can signal confidence, readiness or asserting space',a:'Or impatience, or just a resting pose',k:{open:.3,engage:.3}},
+ armsWide:{g:'Posture',n:'Arms open and wide',m:'Expansive, open body posture',a:'Could be stretching, exercise or a posed shot',k:{open:1,engage:.3}},
+ armsUp:{g:'Posture',n:'Arms raised',m:'Celebration, emphasis or excitement',a:'Also stretching, waving or reaching',k:{open:.6,positive:.3,engage:.4}},
+ shoulderTilt:{g:'Posture',n:'Shoulders uneven',m:'A relaxed, casual stance or weight on one side',a:'Camera angle or leaning on something',k:{tense:-.2}},
+ shouldersUp:{g:'Posture',n:'Shoulders raised',m:'Can signal tension, cold or uncertainty (a held shrug)',a:'Build, clothing or camera angle',k:{tense:1}},
+ leanIn:{g:'Posture',n:'Leaning toward camera',m:'Often signals interest or engagement',a:'Or getting closer to hear or see a screen',k:{engage:1}},
+ leanBack:{g:'Posture',n:'Leaning back',m:'Relaxed, detached or creating distance',a:'Comfort in a chair; depth estimates are rough',k:{engage:-.6,tense:-.3}},
+ sideLean:{g:'Posture',n:'Leaning to one side',m:'Casual or relaxed stance',a:'Shifting weight or moving',k:{tense:-.2}},
+ turnedAway:{g:'Posture',n:'Body turned away',m:'Torso not facing the camera can signal less engagement',a:'Often just where the camera or other people are',k:{engage:-.7,open:-.3}},
+ facing:{g:'Posture',n:'Body squared to camera',m:'Facing someone directly usually goes with attention',a:'Or a posed, formal photo',k:{engage:.6,open:.3}},
+ headDown:{g:'Posture',n:'Head lowered',m:'Can signal low mood, deference, thinking or tiredness',a:'Reading, looking at a phone, or camera placed high',k:{engage:-.5,positive:-.3}},
+ handFace:{g:'Hands',n:'Hand at face',m:'Self-touch often rises with stress, thinking or evaluating',a:'Itchy face, resting chin, adjusting glasses or hair',k:{tense:.6}},
+ handMouth:{g:'Hands',n:'Hand near mouth',m:'Can signal holding back, surprise or uncertainty',a:'Coughing, eating, thinking',k:{tense:.7,open:-.3}},
+ handsHidden:{g:'Hands',n:'Hands not visible',m:'Hidden hands give fewer cues; some read it as reserved',a:'Very often just out of frame or in pockets',k:{open:-.3}},
+ openPalm:{g:'Hands',n:'Open palm',m:'Open palms usually go with explaining, honesty displays or openness',a:'Waving, stopping someone, or a pose',k:{open:.8,engage:.3}},
+ fist:{g:'Hands',n:'Closed fist',m:'Can signal tension, determination or emphasis',a:'A relaxed hand often curls loosely too',k:{tense:.6}},
+ thumbUp:{g:'Hands',n:'Thumbs up',m:'Approval or agreement',a:'Can be ironic in some contexts or cultures',k:{positive:.9,engage:.4}},
+ thumbDown:{g:'Hands',n:'Thumbs down',m:'Disapproval or rejection',a:'Playful or ironic use',k:{positive:-.9}},
+ pointing:{g:'Hands',n:'Pointing up',m:'Making a point, emphasis or asking for attention',a:'Showing something above',k:{engage:.6}},
+ victory:{g:'Hands',n:'V sign',m:'Playful, posing for a photo, or peace',a:'Means something rude in some countries when palm faces inward',k:{positive:.5}},
+ loveSign:{g:'Hands',n:'"I love you" hand sign',m:'Playful, affectionate or a rock gesture',a:'Pose for a photo',k:{positive:.5}},
+ gestureActive:{g:'Hands',n:'Animated hand movement',m:'Talking with the hands usually signals engagement and emphasis',a:'Fidgeting or doing something',k:{engage:.8}},
+ still:{g:'Hands',n:'Very little movement',m:'Calm, controlled, or holding still under scrutiny',a:'Listening, concentrating, or a posed shot',k:{tense:.1}},
+ smileGenuine:{g:'Face',n:'Genuine-looking smile',m:'Smile with cheek and eye involvement, usually felt enjoyment',a:'Practised social smiles can look like this too',k:{positive:1,open:.3,engage:.3}},
+ smile:{g:'Face',n:'Smile (mouth only)',m:'Polite or social smile, friendliness',a:'Can mask discomfort; eye area adds little here',k:{positive:.6}},
+ smirk:{g:'Face',n:'One-sided smile',m:'Can read as smugness, irony or contempt',a:'Many people simply smile unevenly',k:{positive:.1,open:-.2}},
+ browDown:{g:'Face',n:'Brows lowered',m:'Concentration, confusion or displeasure',a:'Bright light, poor eyesight, or resting face',k:{tense:.6,positive:-.3}},
+ browRaise:{g:'Face',n:'Brows raised',m:'Surprise, interest or emphasis while speaking',a:'Habitual expression while talking',k:{engage:.4}},
+ innerBrow:{g:'Face',n:'Inner brows pulled up',m:'Concern, sadness or sympathy',a:'Emphasis while talking',k:{positive:-.4,tense:.3}},
+ lipPress:{g:'Face',n:'Lips pressed or rolled in',m:'Holding back, concentration or tension',a:'Thinking, dry lips, or habit',k:{tense:.8,open:-.3}},
+ mouthOpen:{g:'Face',n:'Mouth open',m:'Talking, surprise or breathing hard',a:'Mid-word in a still frame',k:{engage:.2}},
+ sneer:{g:'Face',n:'Nose wrinkle / upper lip raise',m:'Can signal distaste or disgust',a:'Squinting, sniffing or a laugh',k:{positive:-.6}},
+ frown:{g:'Face',n:'Mouth corners down',m:'Sadness, doubt or disapproval',a:'Resting face shape or thinking',k:{positive:-.6}},
+ eyeContact:{g:'Eyes and head',n:'Looking at the camera',m:'Direct gaze usually signals attention and engagement',a:'Posed shot; norms on eye contact vary a lot by culture and person',k:{engage:.8,open:.2}},
+ lookAway:{g:'Eyes and head',n:'Looking away',m:'Thinking, distraction or avoiding contact',a:'Looking at someone else or something in the room',k:{engage:-.6}},
+ lookDown:{g:'Eyes and head',n:'Looking down',m:'Thinking, deference, low mood or shyness',a:'Reading, phone, notes',k:{engage:-.4,positive:-.2}},
+ headTilt:{g:'Eyes and head',n:'Head tilted',m:'Interest, curiosity, empathy or questioning',a:'Camera angle or habit',k:{engage:.4,open:.3}},
+ eyesClosed:{g:'Eyes and head',n:'Eyes closed',m:'In a still photo this is usually just a blink',a:'Relaxing, laughing or concentrating',k:{}},
+ blinkHigh:{g:'Eyes and head',n:'Fast blinking',m:'Blink rate tends to rise with stress or effort',a:'Dry eyes, bright light, fatigue, contact lenses, talking',k:{tense:.6}},
+ blinkLow:{g:'Eyes and head',n:'Slow blinking',m:'Often goes with focus or concentration',a:'Watching a screen',k:{engage:.2}},
+ talking:{g:'Mouth and speech',n:'Talking',m:'Mouth moving in a speech-like rhythm',a:'Chewing, laughing or singing look similar',k:{engage:.5}},
+ quiet:{g:'Mouth and speech',n:'Mostly silent',m:'Listening, thinking or holding back',a:'Simply not their turn to speak',k:{}},
+ headMove:{g:'Eyes and head',n:'Lots of head movement',m:'Animated, engaged or nodding along',a:'Restlessness or moving around',k:{engage:.5}},
+};
+const GROUPS=['Face','Mouth and speech','Eyes and head','Posture','Hands'];
+const INDS=[
+ {k:'positive',n:'Positivity',c:'#f7e463'},
+ {k:'engage',n:'Engagement',c:'#4fc1c6'},
+ {k:'open',n:'Openness',c:'#7d8cff'},
+ {k:'tense',n:'Tension',c:'#e8452c'},
+];
+const EMO={happy:'happiness',surprise:'surprise',sad:'sadness',anger:'anger or frustration',disgust:'disgust',fear:'fear or worry'};
+
+// ---------- engine ----------
+let pose,face,gest,mode=null,ready=false;
+const status=t=>$('status').textContent=t;
+const prog=f=>{$('prog').style.display=f==null?'none':'block';$('prog').firstElementChild.style.width=((f||0)*100).toFixed(1)+'%'};
+const base=new URL('.',location.href).href;
+async function fetchAll(list){
+  const got=list.map(()=>0),tot=list.map(x=>x.size);const T=tot.reduce((a,b)=>a+b,0);
+  return Promise.all(list.map(async(x,i)=>{
+    const r=await fetch(base+x.url);if(!r.ok)throw new Error(x.url+' '+r.status);
+    const rd=r.body.getReader(),parts=[];
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got[i]+=value.length;
+      const g=got.reduce((a,b)=>a+b,0);prog(g/T);status(`Loading the on-device models… ${(g/1048576).toFixed(1)} of ${(T/1048576).toFixed(0)} MB`)}
+    const buf=new Uint8Array(got[i]);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+    if(!x.b64)return buf;
+    const bin=atob(new TextDecoder().decode(buf).trim());const out=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)out[j]=bin.charCodeAt(j);return out;
+  }));
+}
+async function make(Cls,buf,opts){
+  for(const delegate of ['GPU','CPU']){
+    try{return await Cls.createFromOptions(fileset,{baseOptions:{modelAssetBuffer:buf,delegate},runningMode:'IMAGE',...opts})}
+    catch(e){if(delegate==='CPU')throw e;console.warn('GPU failed, using CPU',e)}
+  }
+}
+let fileset;
+async function boot(){
+  try{
+    const [wasm,pb,fb,gb]=await fetchAll([
+      {url:'wasm/vision_wasm_internal.wasm',size:14754812},
+      {url:'models/pose.txt',size:7703664,b64:1},
+      {url:'models/face.txt',size:5011464,b64:1},
+      {url:'models/gesture.txt',size:11164588,b64:1}]);
+    status('Starting the tracking engine…');
+    fileset={wasmLoaderPath:base+'wasm/vision_wasm_internal.js',wasmBinaryPath:URL.createObjectURL(new Blob([wasm],{type:'application/wasm'}))};
+    try{pose=await make(PoseLandmarker,pb,{numPoses:1,minPoseDetectionConfidence:.5});}
+    catch(e){console.warn('blob wasm failed, using file',e);fileset.wasmBinaryPath=base+'wasm/vision_wasm_internal.wasm';pose=await make(PoseLandmarker,pb,{numPoses:1,minPoseDetectionConfidence:.5})}
+    face=await make(FaceLandmarker,fb,{numFaces:3,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+    gest=await make(GestureRecognizer,gb,{numHands:2});
+    mode='IMAGE';ready=true;prog(null);
+    status('Ready. Open a photo or video, or drop one on the frame.');
+    if(pending){const f=pending;pending=null;openFile(f).catch(fail)}
+  }catch(e){console.error(e);prog(null);status('Could not start the tracking engine: '+(e.message||e)+'. Try reloading, or a recent Chrome, Edge or Safari.')}
+}
+async function setMode(m){if(mode===m)return;await Promise.all([pose,face,gest].map(t=>t.setOptions({runningMode:m})));mode=m}
+
+// ---------- geometry ----------
+const P=(l,W,H)=>({x:l.x*W,y:l.y*H,z:(l.z||0)*W,v:l.visibility==null?1:l.visibility});
+const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:((a.z||0)+(b.z||0))/2,v:Math.min(a.v??1,b.v??1)});
+const deg=r=>r*180/Math.PI;
+let PITCH0=0;
+
+function features(pr,fr,gr,W,H){
+  const F={W,H};
+  // ---- pose
+  const pl=pr?.landmarks?.[0],pw=pr?.worldLandmarks?.[0];
+  if(pl){
+    const L=pl.map(l=>P(l,W,H));
+    const LS=L[11],RS=L[12],LE=L[13],RE=L[14],LW=L[15],RW=L[16],LH=L[23],RH=L[24],N=L[0];
+    if(Math.min(LS.v,RS.v)>.5){
+      const sw=d(LS,RS),mS=mid(LS,RS),dir=Math.sign(LS.x-RS.x)||1;
+      const hipsOk=Math.min(LH.v,RH.v)>.5,mH=mid(LH,RH);
+      const p={sw,mS,dir,N,LW,RW,LE,RE,hipsOk,mH,LS,RS};
+      p.tilt=deg(Math.atan2(LS.y-RS.y,Math.abs(LS.x-RS.x)));
+      const ears=[L[7],L[8]].filter(e=>e.v>.5);
+      p.earGap=ears.length?ears.reduce((a,e,i)=>a+((i?RS:LS).y-e.y),0)/ears.length/sw:null;
+      if(ears.length===2)p.earGap=((LS.y-L[7].y)+(RS.y-L[8].y))/2/sw;
+      p.ears=L[7].v>.3&&L[8].v>.3?mid(L[7],L[8]):null;
+      p.headDrop=N.v>.5?(mS.y-N.y)/sw:null;
+      const wOk=w=>w.v>.35;
+      p.wristsSeen=[LW,RW].filter(wOk).length;
+      const lowY=hipsOk?mH.y:mS.y+2.2*sw;
+      const crossed=(w,sgn)=>wOk(w)&&(w.x-mS.x)*dir*sgn<.12*sw&&w.y>mS.y+.25*sw&&w.y<lowY;
+      p.crossed=crossed(LW,1)&&crossed(RW,-1);
+      // also forearms folded: wrists close to opposite elbows
+      if(!p.crossed&&wOk(LE)&&wOk(RE)&&d(LW,RE)<.45*sw&&d(RW,LE)<.45*sw)p.crossed=true;
+      p.akimbo=hipsOk&&[[LW,LH,LE],[RW,RH,RE]].filter(([w,h,e])=>wOk(w)&&d(w,h)<.5*sw&&Math.abs(e.x-mS.x)>.75*sw).length;
+      p.span=wOk(LW)&&wOk(RW)?d(LW,RW)/sw:null;
+      p.armsUp=[LW,RW].filter(w=>wOk(w)&&w.y<mS.y-.2*sw).length;
+      p.handFaceW=[LW,RW].filter(w=>wOk(w)&&N.v>.4&&d(w,N)<.75*sw).length;
+      p.side=hipsOk?deg(Math.atan2(mS.x-mH.x,mH.y-mS.y)):null;
+      if(pw){
+        const w=pw;const wS=mid(w[11],w[12]),wH=mid(w[23],w[24]);
+        const tl=Math.hypot(wS.x-wH.x,wS.y-wH.y,wS.z-wH.z)||1;
+        p.lean=hipsOk?(wS.z-wH.z)/tl:null;
+        p.turn=deg(Math.atan2(w[11].z-w[12].z,Math.abs(w[11].x-w[12].x)));
+      }
+      F.pose=p;
+    }
+  }
+  // ---- face: pick the face closest to the pose nose, else the biggest
+  const faces=fr?.faceLandmarks||[];
+  if(faces.length){
+    let bi=0,best=1e9;
+    faces.forEach((f,i)=>{const n=P(f[1],W,H);const sc=F.pose?d(n,F.pose.N):-(Math.abs(f[454].x-f[234].x));if(sc<best){best=sc;bi=i}});
+    const fl=faces[bi].map(l=>P(l,W,H)),bs={};
+    (fr.faceBlendshapes?.[bi]?.categories||[]).forEach(c=>bs[c.categoryName]=c.score);
+    const av=(a,b)=>((bs[a]||0)+(bs[b]||0))/2;
+    const fw=d(fl[234],fl[454]);
+    const f={bs,fw,lm:fl};
+    f.box={x0:Math.min(...fl.map(p=>p.x)),x1:Math.max(...fl.map(p=>p.x)),y0:Math.min(...fl.map(p=>p.y)),y1:Math.max(...fl.map(p=>p.y))};
+    f.smile=av('mouthSmileLeft','mouthSmileRight');
+    f.smileAsym=Math.abs((bs.mouthSmileLeft||0)-(bs.mouthSmileRight||0));
+    f.cheek=av('cheekSquintLeft','cheekSquintRight');f.eyeSq=av('eyeSquintLeft','eyeSquintRight');
+    f.browDown=av('browDownLeft','browDownRight');f.browInner=bs.browInnerUp||0;f.browOuter=av('browOuterUpLeft','browOuterUpRight');
+    f.jaw=bs.jawOpen||0;f.eyeWide=av('eyeWideLeft','eyeWideRight');
+    f.press=Math.max(av('mouthPressLeft','mouthPressRight'),av('mouthRollLower','mouthRollUpper'));
+    f.frown=av('mouthFrownLeft','mouthFrownRight');f.sneer=Math.max(av('noseSneerLeft','noseSneerRight'),av('mouthUpperUpLeft','mouthUpperUpRight')*.8);
+    f.stretch=av('mouthStretchLeft','mouthStretchRight');f.blink=av('eyeBlinkLeft','eyeBlinkRight');
+    // eye direction relative to head; + = toward image right / up
+    f.eyeH=((bs.eyeLookOutLeft||0)+(bs.eyeLookInRight||0)-(bs.eyeLookInLeft||0)-(bs.eyeLookOutRight||0))/2;
+    f.eyeV=av('eyeLookUpLeft','eyeLookUpRight')-av('eyeLookDownLeft','eyeLookDownRight');
+    // head pose from landmarks (viewer terms: + yaw = nose toward image right, + pitch = looking up)
+    const nose=fl[1],l=fl[234],r=fl[454],top=fl[10],chin=fl[152];
+    f.yaw=deg(Math.asin(clamp(2*(nose.x-(l.x+r.x)/2)/Math.max(1,Math.abs(r.x-l.x)),-1,1)));
+    const fh=Math.max(1,d(top,chin));
+    f.pitchRaw=(nose.y-top.y)/fh;
+    const m=fr.facialTransformationMatrixes?.[bi]?.data;
+    if(m){f.mPitch=deg(Math.atan2(m[6],m[10]));f.mYaw=deg(Math.asin(clamp(-m[2],-1,1)));f.mRoll=deg(Math.atan2(m[1],m[0]))}
+    f.zp=deg(Math.atan2(chin.z-top.z,Math.max(1,chin.y-top.y)));f.pitch=-f.zp-PITCH0;
+    f.roll=deg(Math.atan2(fl[263].y-fl[33].y,fl[263].x-fl[33].x));
+    if(Math.abs(f.roll)>90)f.roll=f.roll-Math.sign(f.roll)*180;
+    F.face=f;
+  }
+  // ---- hands / gestures
+  const hs=[];
+  (gr?.landmarks||[]).forEach((h,i)=>{
+    const hp=h.map(l=>P(l,W,H));const g=gr.gestures?.[i]?.[0];
+    if(F.pose){const p=F.pose;const near=Math.min(d(hp[0],p.LW),d(hp[0],p.RW));if(near>.9*p.sw)return}
+    hs.push({lm:hp,raw:h,g:g?.categoryName||'None',gs:g?.score||0});
+  });
+  F.hands=hs;
+  if(F.face){
+    const b=F.face.box,pad=.12*F.face.fw,mouth=F.face.lm[13];
+    F.handFace=0;F.handMouth=0;
+    hs.forEach(h=>{const tips=[4,8,12,16,20].map(i=>h.lm[i]);
+      if(tips.some(t=>t.x>b.x0-pad&&t.x<b.x1+pad&&t.y>b.y0-pad&&t.y<b.y1+pad*2)){F.handFace++;if(tips.some(t=>d(t,mouth)<.35*F.face.fw))F.handMouth++}});
+  }
+  return F;
+}
+
+// ---------- per-frame cues ----------
+function frameCues(F){
+  const c={},add=(k,conf,extra)=>{conf=clamp(conf,0,.9);if(conf>=.2&&(!c[k]||c[k].conf<conf))c[k]={conf,extra}};
+  const p=F.pose,f=F.face;
+  if(p){
+    if(p.crossed)add('armsCrossed',.75*Math.min(p.LW.v,p.RW.v)+.15);
+    if(p.akimbo)add('handsHips',p.akimbo===2?.7:.4);
+    if(p.span!=null&&p.span>2.6&&!p.armsUp)add('armsWide',clamp((p.span-2.2)/1.5)*.85);
+    if(p.armsUp)add('armsUp',p.armsUp===2?.75:.5);
+    if(Math.abs(p.tilt)>6)add('shoulderTilt',clamp((Math.abs(p.tilt)-4)/12)*.6);
+    if(p.earGap!=null&&p.earGap<.38)add('shouldersUp',clamp((.42-p.earGap)/.2)*.55);
+    if(p.lean!=null&&p.lean<-.45)add('leanIn',clamp((-p.lean-.35)/.3)*.5);
+    if(p.lean!=null&&p.lean>.22)add('leanBack',clamp((p.lean-.15)/.3)*.45);
+    if(p.side!=null&&Math.abs(p.side)>10)add('sideLean',clamp((Math.abs(p.side)-8)/15)*.6);
+    if(p.turn!=null){if(Math.abs(p.turn)>40)add('turnedAway',clamp((Math.abs(p.turn)-30)/40)*.7);else if(Math.abs(p.turn)<15)add('facing',.45)}
+    if(p.headDrop!=null&&p.headDrop<.35)add('headDown',clamp((.45-p.headDrop)/.3)*.55);
+    if(p.wristsSeen===0&&!F.hands.length)add('handsHidden',.45);
+    if(p.handFaceW&&F.handFace==null)add('handFace',.4);
+  }
+  if(!f&&p&&p.N.v>.5&&p.ears){const o=(p.N.x-p.ears.x)/p.sw;if(Math.abs(o)>.18)add('lookAway',clamp((Math.abs(o)-.1)/.3)*.45,o>0?'head turned toward the right of the frame':'head turned toward the left of the frame')}
+  if(F.handMouth)add('handMouth',.6);else if(F.handFace)add('handFace',.6);
+  F.hands.forEach(h=>{const s=h.gs;
+    const map={Open_Palm:'openPalm',Closed_Fist:'fist',Thumb_Up:'thumbUp',Thumb_Down:'thumbDown',Pointing_Up:'pointing',Victory:'victory',ILoveYou:'loveSign'};
+    if(map[h.g]&&s>.5)add(map[h.g],s*(h.g==='Closed_Fist'?.6:.8));
+  });
+  if(f){
+    const smileQ=f.cheek+f.eyeSq;
+    if(f.smile>.35&&f.smileAsym<.3){if(smileQ>.5)add('smileGenuine',clamp(f.smile)*.65+clamp(smileQ-.4)*.25);else add('smile',clamp(f.smile)*.75)}
+    if(f.smileAsym>.25&&Math.max(f.bs.mouthSmileLeft||0,f.bs.mouthSmileRight||0)>.3)add('smirk',clamp(f.smileAsym*1.6)*.6);
+    if(f.browDown>.4&&f.smile<.4)add('browDown',clamp((f.browDown-.25)/.5)*.7);
+    if(f.browOuter>.35&&f.browInner>.3)add('browRaise',clamp((f.browOuter+f.browInner)/2)*.7);
+    else if(f.browInner>.45)add('innerBrow',clamp(f.browInner)*.6);
+    if(f.press>.35&&f.smile<.3)add('lipPress',clamp((f.press-.2)/.5)*.7);
+    if(f.jaw>.35&&f.smile<.4)add('mouthOpen',clamp(f.jaw)*.6);
+    if(f.sneer>.35&&f.smile<.4)add('sneer',clamp(f.sneer)*.6);
+    if(f.frown>.3&&f.smile<.2)add('frown',clamp(f.frown)*.6);
+    if(f.blink>.6&&F.still)add('eyesClosed',.6);
+    // gaze
+    const gH=f.yaw+f.eyeH*35,gV=f.pitch+f.eyeV*30;
+    F.gH=gH;F.gV=gV;
+    if(f.blink<.5){
+      if(Math.abs(gH)<12&&Math.abs(gV)<14)add('eyeContact',.7-Math.abs(gH)/40);
+      else if(gV<-16&&Math.abs(gV)>Math.abs(gH))add('lookDown',clamp((-gV-10)/25)*.65);
+      else if(Math.abs(gH)>=12)add('lookAway',clamp((Math.abs(gH)-8)/25)*.65,gH>0?'toward the right of the frame':'toward the left of the frame');
+      else if(gV>16)add('lookAway',clamp((gV-10)/25)*.55,'upward');
+    }
+    if(Math.abs(f.roll)>8)add('headTilt',clamp((Math.abs(f.roll)-6)/14)*.65);
+    // emotion resemblance
+    const bu=(f.browInner+f.browOuter)/2,s=f.smile;
+    const E={happy:clamp(s*(.75+.25*clamp(smileQ))),
+      surprise:s<.3?clamp(.45*bu+.3*f.eyeWide+.4*f.jaw):0,
+      sad:clamp(.6*f.frown+.4*f.browInner*(1-f.browOuter)+.15*f.press-s),
+      anger:clamp(.6*f.browDown+.3*f.press+.2*f.sneer-.6*s),
+      disgust:clamp(.7*f.sneer-.3*s),
+      fear:clamp(.35*f.browInner+.4*f.eyeWide+.45*f.stretch-.6*s)};
+    let top='neutral',tv=0;for(const k in E)if(E[k]>tv){tv=E[k];top=k}
+    F.emo=tv>.3?{k:top,v:tv,all:E}:{k:'neutral',v:1-tv,all:E};
+  }
+  return c;
+}
+
+// ---------- indicators ----------
+function indicators(cues){
+  const o={};INDS.forEach(i=>o[i.k]={s:0,n:0});
+  for(const k in cues){const e=CUE[k].k,w=cues[k].conf;for(const j in e){o[j].s+=e[j]*w;o[j].n+=Math.abs(e[j])*w}}
+  for(const j in o){o[j].v=clamp(.5+o[j].s/2.4,0,1);o[j].ev=clamp(o[j].n/1.6)}
+  return o;
+}
+
+// ---------- rendering ----------
+const confWord=c=>c>=.65?'fair':c>=.45?'moderate':'low';
+const confCol=c=>c>=.65?'#4fc1c6':c>=.45?'#f7e463':'#a9b2dd';
+$('legend').innerHTML=INDS.map(i=>`<span><b style="background:${i.c}"></b>${i.n}</span>`).join('');
+function renderInds(ind){
+  $('inds').innerHTML=INDS.map(i=>{const x=ind?ind[i.k]:{v:.5,ev:0};const lo=Math.min(x.v,.5),w=Math.abs(x.v-.5);
+    const word=!ind?'':x.ev<.25?'little evidence':x.v>.6?'leaning high':x.v<.4?'leaning low':'mixed / neutral';
+    return `<div class="ind"><span>${i.n}<br><small style="color:var(--mute)">${word}</small></span><span class="t"><i style="left:${lo*100}%;width:${w*100}%;background:${i.c}"></i></span><em>${ind?Math.round(x.ev*100)+'%':'–'}</em></div>`}).join('');
+}
+renderInds(null);
+function renderCues(list){
+  // list: [{k,conf,extra,share,runs}]
+  if(!list.length){$('cues').innerHTML='<p class="none">No clear cues found. Try a sharper image with the face and upper body in view.</p>';return}
+  $('cues').innerHTML=GROUPS.map(g=>{const items=list.filter(x=>CUE[x.k].g===g).sort((a,b)=>b.conf-a.conf);if(!items.length)return'';
+    return `<h3>${g}</h3>`+items.map(x=>{const C=CUE[x.k];
+      const when=x.runs?`<div class="when">${x.share!=null?Math.round(x.share*100)+'% of the time':''} ${x.runs.slice(0,6).map(r=>`<button type="button" data-t="${r[0]}">${fmtT(r[0])}–${fmtT(r[1])}</button>`).join('')}</div>`:'';
+      return `<div class="cue"><div class="top"><b>${esc(C.n)}${x.extra?' <small style="color:var(--mute);font-weight:400">'+esc(x.extra)+'</small>':''}</b><span class="pill" style="background:${confCol(x.conf)}">${confWord(x.conf)} · ${Math.round(x.conf*100)}%</span></div><p><span>${esc(C.m)}.</span> ${esc(C.a)}.</p>${when}</div>`}).join('')}).join('');
+}
+$('cues').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t&&vid){vid.currentTime=+t.dataset.t;if(vid.paused)analyseStill()}});
+
+function renderRead(F,ind,cuesList,extra){
+  const el=$('read');const parts=[];
+  if(!F||(!F.pose&&!F.face&&!(F.hands||[]).length)){el.innerHTML='<h2>Overall read</h2><p class="none">No person found in this frame. Try a clearer view of the face and upper body.</p>';lastReport='';return}
+  const hi=INDS.filter(i=>ind[i.k].ev>=.25&&ind[i.k].v>.6).map(i=>i.n.toLowerCase());
+  const lo=INDS.filter(i=>ind[i.k].ev>=.25&&ind[i.k].v<.4).map(i=>i.n.toLowerCase());
+  const top=cuesList.slice().sort((a,b)=>b.conf-a.conf).slice(0,4).map(x=>CUE[x.k].n.toLowerCase());
+  let lead;
+  if(!hi.length&&!lo.length)lead='Not much to go on. The cues are weak or point in different directions, so no clear read.';
+  else lead=`Leaning ${[...hi.map(x=>'high on '+x),...lo.map(x=>'low on '+x)].join(', ')}.`;
+  parts.push(`<p><b>${esc(lead)}</b></p>`);
+  if(top.length)parts.push(`<p>Strongest cues: ${esc(top.join(', '))}.</p>`);
+  const pos=ind.positive,op=ind.open;
+  if(pos.ev>.25&&op.ev>.25&&pos.v>.6&&op.v<.4)parts.push('<p>Mixed signals: the face reads warm while the body reads closed. Often that is just comfort or a posed stance rather than defensiveness.</p>');
+  if(ind.tense.v>.6&&pos.v>.6&&ind.tense.ev>.25)parts.push('<p>Mixed signals: positive face with tension cues. Could be nerves, excitement or a social smile.</p>');
+  if(F.emo){const e=F.emo;parts.push(`<p>Facial expression most resembles <b>${e.k==='neutral'?'a neutral face':esc(EMO[e.k])}</b>${e.k==='neutral'?'':` (${Math.round(e.v*100)}% match)`}. Expressions show what a face is doing, not what someone feels.</p>`)}
+  if(extra)parts.push(extra);
+  el.innerHTML='<h2>Overall read</h2>'+parts.join('');
+  lastReport=[ 'Body language read ('+new Date().toLocaleString()+')',lead,top.length?'Strongest cues: '+top.join(', ')+'.':'',
+    'Indicators: '+INDS.map(i=>`${i.n} ${Math.round(ind[i.k].v*100)}/100 (evidence ${Math.round(ind[i.k].ev*100)}%)`).join('; '),
+    'Cues:',...cuesList.map(x=>`- ${CUE[x.k].n}${x.extra?' ('+x.extra+')':''}: ${confWord(x.conf)} confidence ${Math.round(x.conf*100)}%${x.share!=null?', '+Math.round(x.share*100)+'% of the time':''}. ${CUE[x.k].m}. ${CUE[x.k].a}.`),
+    'Caveats: single cues are unreliable; this is not lie detection; context and culture matter.'].filter(Boolean).join('\n');
+  $('copy').disabled=false;
+}
+let lastReport='';
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(lastReport);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}setTimeout(()=>$('copy').textContent='Copy report',1500)};
+
+// ---------- overlay ----------
+let cv,ctx,du;
+function draw(pr,fr,gr,F){
+  if(!cv)return;ctx.clearRect(0,0,cv.width,cv.height);if(!$('ov').checked)return;
+  const lw=Math.max(2,cv.width/400);
+  if(fr?.faceLandmarks)fr.faceLandmarks.forEach(l=>du.drawConnectors(l,FaceLandmarker.FACE_LANDMARKS_CONTOURS,{color:'#f7e463',lineWidth:lw*.7}));
+  if(fr?.faceLandmarks)fr.faceLandmarks.forEach(l=>{du.drawConnectors(l,FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS,{color:'#e8452c',lineWidth:lw});du.drawConnectors(l,FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS,{color:'#e8452c',lineWidth:lw})});
+  if(pr?.landmarks)pr.landmarks.forEach(l=>{du.drawConnectors(l,PoseLandmarker.POSE_CONNECTIONS,{color:'#4fc1c6',lineWidth:lw*1.4});du.drawLandmarks(l,{color:'#0b1433',fillColor:'#4fc1c6',radius:lw*1.3,lineWidth:1})});
+  (F?.hands||[]).forEach(h=>{du.drawConnectors(h.raw,GestureRecognizer.HAND_CONNECTIONS,{color:'#e8452c',lineWidth:lw});du.drawLandmarks(h.raw,{color:'#e8452c',radius:lw})});
+  if(F?.face&&F.gH!=null){const n=F.face.lm[168];const L=F.face.fw*.9;const a=F.gH*Math.PI/180,b=F.gV*Math.PI/180;
+    ctx.strokeStyle='#f7e463';ctx.lineWidth=lw*1.5;ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(n.x+Math.sin(a)*L,n.y-Math.sin(b)*L);ctx.stroke()}
+}
+
+// ---------- sources ----------
+let vid=null,img=null,stream=null,series=[],raf=0,lastTs=-1,pending=null;
+function setupMedia(el,W,H){
+  const m=$('media');m.innerHTML='';m.appendChild(el);
+  cv=document.createElement('canvas');cv.width=W;cv.height=H;m.appendChild(cv);ctx=cv.getContext('2d');du=new DrawingUtils(ctx);
+  $('stage').classList.add('has');
+}
+function stopAll(){cancelAnimationFrame(raf);$('flip').hidden=true;lip&&lip.onSource();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(vid){vid.pause();if(vid.src.startsWith('blob:'))URL.revokeObjectURL(vid.src)}vid=null;img=null;series=[];hist=[];$('vidctl').classList.remove('on');$('tlwrap').classList.remove('on')}
+
+function run(src,W,H,ts){
+  const pr=mode==='VIDEO'?pose.detectForVideo(src,ts):pose.detect(src);
+  const fr=mode==='VIDEO'?face.detectForVideo(src,ts):face.detect(src);
+  const gr=mode==='VIDEO'?gest.recognizeForVideo(src,ts):gest.recognize(src);
+  const F=features(pr,fr,gr,W,H);
+  return {pr,fr,gr,F};
+}
+
+async function openFile(file){
+  if(!file)return;
+  if(!ready){pending=file;status('Still loading the models. Your file will open when they are ready.');return}
+  stopAll();
+  const url=URL.createObjectURL(file);
+  if(file.type.startsWith('video/')){
+    vid=document.createElement('video');vid.src=url;vid.muted=true;vid.playsInline=true;vid.controls=true;vid.preload='auto';
+    await new Promise((res,rej)=>{vid.onloadeddata=res;vid.onerror=()=>rej(new Error('This video format is not supported by your browser.'))}).catch(e=>{status(e.message);throw e});
+    setupMedia(vid,vid.videoWidth,vid.videoHeight);vid.controls=false;
+    await setMode('VIDEO');lastTs=-1;
+    $('vidctl').classList.add('on');$('tlwrap').classList.add('on');
+    status('Video loaded. Press Play and analyse; it reads the video as it plays.');
+    analyseStill();
+  }else{
+    img=new Image();img.src=url;await img.decode().catch(()=>{status('Could not read that image.')});
+    setupMedia(img,img.naturalWidth,img.naturalHeight);
+    await setMode('IMAGE');
+    const {pr,fr,gr,F}=run(img,img.naturalWidth,img.naturalHeight);F.still=true;
+    const cues=frameCues(F);draw(pr,fr,gr,F);
+    const list=Object.entries(cues).map(([k,v])=>({k,...v}));
+    const ind=indicators(cues);renderInds(ind);renderCues(list);renderRead(F,ind,list,'<p class="none">A single photo is one moment. Video gives a much better read.</p>');
+    status(F.pose||F.face||F.hands.length?`Read ${list.length} cue${list.length===1?'':'s'} from the photo.`:'No person detected.');
+    lastFrame={pr,fr,gr,F};
+  }
+}
+let lastFrame=null;
+$('ov').onchange=()=>{if(lastFrame)draw(lastFrame.pr,lastFrame.fr,lastFrame.gr,lastFrame.F)};
+
+// ---- video / live
+let hist=[];// recent frames for smoothing
+function step(src,t,W,H,live){
+  let ts=performance.now();if(ts<=lastTs)ts=lastTs+1;lastTs=ts;
+  const r=run(src,W,H,ts);const cues=frameCues(r.F);
+  r.cues=cues;r.t=t;lastFrame=r;
+  // motion
+  let prev=null;for(let i=series.length-1;i>=0&&i>series.length-90;i--){if(t-series[i].t>=.5){prev=series[i];break}}
+  if(prev&&t-prev.t<1.2){const dt=t-prev.t;
+    if(r.F.pose&&prev.F.pose){const p=r.F.pose,q=prev.F.pose;r.mv=(d(p.LW,q.LW)*(p.LW.v>.4)+d(p.RW,q.RW)*(p.RW.v>.4))/p.sw/dt;if(r.mv>6)r.mv=null}
+    if(r.F.face&&prev.F.face)r.hm=(Math.abs(r.F.face.yaw-prev.F.face.yaw)+Math.abs(r.F.face.pitch-prev.F.face.pitch))/dt}
+  if(r.F.face){const js=[...hist.filter(h=>h.F.face&&t-h.t<1.2).map(h=>h.F.face.jaw),r.F.face.jaw];
+    if(js.length>=6){const m=js.reduce((a,b)=>a+b,0)/js.length,sd=Math.sqrt(js.reduce((a,b)=>a+(b-m)**2,0)/js.length);r.talkSd=sd;
+      if(sd>.05&&r.F.face.smile<.7)cues.talking={conf:clamp((sd-.03)*8)*.75+.1}}}
+  r.ind=indicators(cues);
+  series.push({t,cues,ind:r.ind,F:{pose:r.F.pose?{sw:r.F.pose.sw,LW:r.F.pose.LW,RW:r.F.pose.RW}:null,face:r.F.face?{blink:r.F.face.blink,yaw:r.F.face.yaw,pitch:r.F.face.pitch}:null},mv:r.mv,hm:r.hm,emo:r.F.emo});
+  if(live&&series.length>3000)series.splice(0,1000);
+  draw(r.pr,r.fr,r.gr,r.F);
+  hist.push(r);while(hist.length&&t-hist[0].t>1.2)hist.shift();
+  if(live)lip.liveFrame(src,t,r);
+  return r;
+}
+let uiT=0;
+function liveRender(force){
+  const now=performance.now();if(!force&&now-uiT<400)return;uiT=now;
+  if(!hist.length)return;
+  // smooth current cues over last ~1s
+  const acc={};hist.forEach(h=>{for(const k in h.cues){(acc[k]=acc[k]||{s:0,n:0,extra:h.cues[k].extra}).s+=h.cues[k].conf;acc[k].n++}});
+  const cur={};for(const k in acc){const v=acc[k].s/hist.length;if(v>.25)cur[k]={conf:v,extra:acc[k].extra}}
+  const sum=summarise();
+  const cuesAll={...sum.cues};
+  const list=Object.entries(cuesAll).map(([k,v])=>({k,...v}));
+  const ind=indicators(Object.fromEntries(list.map(x=>[x.k,{conf:x.conf*(x.share!=null?Math.min(1,.4+x.share):1)}])));
+  renderInds(ind);renderCues(list);
+  const last=hist[hist.length-1];
+  const nowList=Object.keys(cur).map(k=>CUE[k].n.toLowerCase());
+  renderRead(last.F,ind,list,`<p class="none">Right now: ${nowList.length?esc(nowList.join(', ')):'no clear cues'}. Read covers ${fmtT(sum.dur)} analysed.</p>`);
+  drawTL();
+}
+function summarise(){
+  const S=series;if(!S.length)return{cues:{},dur:0};
+  const dur=Math.max(.001,S[S.length-1].t-S[0].t),out={};
+  const keys=new Set();S.forEach(s=>Object.keys(s.cues).forEach(k=>keys.add(k)));
+  keys.forEach(k=>{
+    let on=0,cs=0,runs=[],cur=null,extra=null;
+    S.forEach((s,i)=>{const c=s.cues[k];const dt=i?Math.min(.5,s.t-S[i-1].t):0;
+      if(c&&c.conf>.3){on+=dt;cs+=c.conf;extra=c.extra||extra;if(!cur)cur=[s.t,s.t];cur[1]=s.t}
+      else if(cur){if(s.t-cur[1]>1){if(cur[1]-cur[0]>=.4)runs.push(cur);cur=null}}});
+    if(cur&&cur[1]-cur[0]>=.4)runs.push(cur);
+    const n=S.filter(s=>s.cues[k]&&s.cues[k].conf>.3).length;
+    const share=on/dur;
+    if(n&&(share>.08||runs.length)){
+      // more frames agreeing = more confidence, capped
+      const conf=clamp((cs/n)*(.75+.35*Math.min(1,share*2)),0,.88);
+      out[k]={conf,share,runs:runs.map(r=>[r[0],r[1]]),extra};
+    }
+  });
+  // dynamic cues (need >= 4s)
+  if(dur>=4){
+    const fs=S.filter(s=>s.F.face);
+    if(fs.length>dur*4){let blinks=0,closed=false;fs.forEach(s=>{if(s.F.face.blink>.5&&!closed){blinks++;closed=true}else if(s.F.face.blink<.35)closed=false});
+      const bpm=blinks/(dur/60);
+      if(bpm>32)out.blinkHigh={conf:clamp((bpm-26)/30)*.6+.15,extra:Math.round(bpm)+' per minute'};
+      else if(bpm<8&&dur>10)out.blinkLow={conf:.4,extra:Math.round(bpm)+' per minute'};
+      delete out.eyesClosed;
+    }
+    const mv=S.filter(s=>s.mv!=null).map(s=>s.mv);
+    if(mv.length>dur*3){const m=mv.reduce((a,b)=>a+b,0)/mv.length;
+      if(m>.9)out.gestureActive={conf:clamp((m-.6)/1.5)*.7+.15,extra:'average hand speed '+m.toFixed(1)+' shoulder-widths/s'};
+      else if(m<.15)out.still={conf:.45}}
+    const fsT=S.filter(s=>s.F.face).length;
+    if(fsT>dur*3&&!out.talking)out.quiet={conf:.45};
+    if(out.talking)out.talking.extra=Math.round(out.talking.share*100)+'% talk time';
+    const hm=S.filter(s=>s.hm!=null).map(s=>s.hm);
+    if(hm.length>dur*3){const m=hm.reduce((a,b)=>a+b,0)/hm.length;if(m>30)out.headMove={conf:clamp((m-20)/40)*.6+.2}}
+  }
+  return{cues:out,dur};
+}
+function drawTL(){
+  const c=$('tl'),W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+  g.clearRect(0,0,W,H);const S=series;if(S.length<2)return;
+  const t0=0,t1=vid&&isFinite(vid.duration)?vid.duration:S[S.length-1].t||1;
+  const X=t=>8+(W-16)*(t-t0)/(t1-t0||1),Y=v=>H-12-(H-24)*v;
+  g.strokeStyle='#24306a';g.beginPath();g.moveTo(8,Y(.5));g.lineTo(W-8,Y(.5));g.stroke();
+  INDS.forEach(I=>{g.strokeStyle=I.c;g.lineWidth=2;g.beginPath();let sm=.5,first=true;
+    S.forEach(s=>{const v=s.ind[I.k].v;sm=sm*.85+v*.15;const x=X(s.t),y=Y(sm);first?g.moveTo(x,y):g.lineTo(x,y);first=false});g.stroke()});
+  if(vid){g.fillStyle='#eef1ff';g.fillRect(X(vid.currentTime)-1,4,2,H-8)}
+  g.fillStyle='#a9b2dd';g.font='12px "Red Hat Text",sans-serif';g.fillText('0:00',8,H-1);const e=fmtT(t1);g.fillText(e,W-8-g.measureText(e).width,H-1);
+}
+const tlro=new ResizeObserver(()=>{if(series.length)drawTL()});tlro.observe($('tl'));
+$('tl').onclick=e=>{if(!vid||!isFinite(vid.duration))return;const r=$('tl').getBoundingClientRect();vid.currentTime=clamp((e.clientX-r.left-8)/(r.width-16))*vid.duration;if(vid.paused)setTimeout(analyseStill,80)};
+
+function analyseStill(){if(!vid||vid.readyState<2)return;const r=step(vid,vid.currentTime,vid.videoWidth,vid.videoHeight);if(series.length>1)series.pop();
+  // show this frame alone when paused and nothing analysed yet
+  if(series.length<=1){const list=Object.entries(r.cues).map(([k,v])=>({k,...v}));const ind=indicators(r.cues);renderInds(ind);renderCues(list);renderRead(r.F,ind,list,'<p class="none">This is the first frame only. Press Play and analyse for a read over time.</p>')}
+  else liveRender(true)}
+let lastVT=-1;
+function loopVideo(){
+  if(!vid)return;
+  if(!vid.paused&&!vid.ended&&vid.currentTime!==lastVT){lastVT=vid.currentTime;
+    if(series.length&&vid.currentTime<series[series.length-1].t-.05){series=series.filter(s=>s.t<vid.currentTime)}
+    step(vid,vid.currentTime,vid.videoWidth,vid.videoHeight);liveRender();
+    status(`Analysing… ${fmtT(vid.currentTime)} of ${fmtT(vid.duration)}`)}
+  if(vid.ended){liveRender(true);status(`Done. Analysed ${fmtT(vid.duration)} of video. Click a time or the timeline to review a moment.`);$('play').textContent='Play and analyse';return}
+  raf=requestAnimationFrame(loopVideo);
+}
+$('play').onclick=()=>{if(!vid)return;if(vid.paused){if(vid.ended)vid.currentTime=0;vid.play();$('play').textContent='Pause';loopVideo()}else{vid.pause();$('play').textContent='Play and analyse';liveRender(true);status('Paused.')}};
+$('restart').onclick=()=>{if(!vid)return;vid.pause();vid.currentTime=0;series=[];hist=[];$('play').textContent='Play and analyse';setTimeout(analyseStill,100);status('Cleared. Press Play and analyse.')};
+
+let facing='user';
+async function startCam(){
+  if(!ready){status('Still loading the models…');return}
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});
+    stopAll();stream=s;vid=document.createElement('video');vid.srcObject=s;vid.muted=true;vid.playsInline=true;await vid.play();
+    setupMedia(vid,vid.videoWidth,vid.videoHeight);await setMode('VIDEO');lastTs=-1;$('tlwrap').classList.add('on');
+    navigator.mediaDevices.enumerateDevices().then(d=>{$('flip').hidden=d.filter(x=>x.kind==='videoinput').length<2}).catch(()=>{});
+    const t0=performance.now();status('Live. Reading the camera on this device.');lip.liveReset();
+    const loop=()=>{if(!stream)return;const t=(performance.now()-t0)/1000;step(vid,t,vid.videoWidth,vid.videoHeight,true);liveRender();raf=requestAnimationFrame(loop)};loop();
+  }catch(e){$('mdetail').textContent='Browser said: '+(e.name||'')+' '+(e.message||'');$('modal').classList.add('on');$('mclose').focus()}
+}
+$('cam').onclick=startCam;
+$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
+$('mclose').onclick=()=>$('modal').classList.remove('on');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('on')};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('on')});
+
+const fail=e=>{console.error(e);status(/activeTexture|WebGL|webgl/i.test(String(e&&(e.stack||e.message)||e))?'This browser has graphics acceleration (WebGL) turned off, which the tracker needs. Turn it on in browser settings or try another browser.':'Something went wrong reading that file: '+(e&&e.message||e))};
+$('file').onchange=e=>{openFile(e.target.files[0]).catch(fail);e.target.value=''};
+const st=$('stage');
+['dragenter','dragover'].forEach(t=>st.addEventListener(t,e=>{e.preventDefault();st.classList.add('drag')}));
+['dragleave','drop'].forEach(t=>st.addEventListener(t,e=>{e.preventDefault();st.classList.remove('drag')}));
+st.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)openFile(f).catch(fail)});
+// ---------- lip reading (Windows app only) ----------
+var lip=(()=>{
+  const T=window.__TAURI__,inv=T?.core?.invoke;
+  const REF=[[102.07394,94.27230],[156.36131,93.57816],[129.00374,135.90343],[129.31337,157.82300]];
+  const N=88,cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d',{willReadFrequently:true});
+  let ok=false,busy=false,sm=null,live=[],liveOn=false,quietSince=null,talkStart=null;
+  const card=$('lipcard'),st=$('lipstat');
+  const avg=(lm,ids)=>{let x=0,y=0;ids.forEach(i=>{x+=lm[i].x;y+=lm[i].y});return{x:x/ids.length,y:y/ids.length}};
+  // 4 points like the training data: right eye, left eye, nose tip, mouth centre (image coordinates)
+  const pts=lm=>[avg(lm,[33,133,159,145]),avg(lm,[362,263,386,374]),lm[1],avg(lm,[13,14,78,308])];
+  function crop(src,lm){
+    let p=pts(lm);
+    if(sm&&Math.hypot(p[3].x-sm[3].x,p[3].y-sm[3].y)<Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)*.5)p=p.map((q,i)=>({x:sm[i].x*.5+q.x*.5,y:sm[i].y*.5+q.y*.5}));
+    sm=p;
+    // least-squares similarity transform from image points to the reference face
+    let sx=0,sy=0,dx=0,dy=0;p.forEach((q,i)=>{sx+=q.x;sy+=q.y;dx+=REF[i][0];dy+=REF[i][1]});sx/=4;sy/=4;dx/=4;dy/=4;
+    let a=0,b=0,n=0;p.forEach((q,i)=>{const x=q.x-sx,y=q.y-sy,X=REF[i][0]-dx,Y=REF[i][1]-dy;a+=x*X+y*Y;b+=x*Y-y*X;n+=x*x+y*y});
+    const C=a/n,S=b/n,tx=dx-(C*sx-S*sy),ty=dy-(S*sx+C*sy);
+    const mx=C*p[3].x-S*p[3].y+tx,my=S*p[3].x+C*p[3].y+ty;
+    cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,N,N);
+    cx.setTransform(C,S,-S,C,tx-(mx-N/2),ty-(my-N/2));cx.drawImage(src,0,0);
+    const d=cx.getImageData(0,0,N,N).data,g=new Uint8Array(N*N);
+    for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=Math.round(.2989*d[i]+.587*d[i+1]+.114*d[i+2]);
+    return g;
+  }
+  // frames: [{t,g}] -> 25 fps by nearest frame
+  function resample(fr){const t0=fr[0].t,t1=fr[fr.length-1].t,n=Math.max(1,Math.round((t1-t0)*25)+1),out=[];let k=0;
+    for(let i=0;i<n;i++){const t=t0+i/25;while(k<fr.length-1&&Math.abs(fr[k+1].t-t)<=Math.abs(fr[k].t-t))k++;out.push(fr[k].g)}return out}
+  async function read(frames){
+    const n=frames.length,buf=new Uint8Array(4+n*N*N);new DataView(buf.buffer).setUint32(0,n,true);
+    frames.forEach((g,i)=>buf.set(g,4+i*N*N));
+    return inv('lip_read',buf);
+  }
+  function addLine(t0,t1,res){const el=document.createElement('div');el.className='ln';
+    const sure=res.score>-.35?'fair':res.score>-.7?'low':'very low';
+    el.innerHTML=`<b></b><small>${fmtT(t0)}–${fmtT(t1)} · ${sure} confidence</small>`;el.querySelector('b').textContent=res.text||'(nothing readable)';
+    $('liptext').prepend(el)}
+  async function refresh(){try{const s=await inv('lip_status');ok=s.installed;
+      st.textContent=ok?'Model installed. Open a video and press Lip read this video, or turn on live lip reading.':'The lip reading model is not installed yet. Download lipreader-model.zip from the Unspoken releases page, then press Install model.';
+      $('lipinstall').textContent=ok?'Reinstall model…':'Install model…';$('lipvid').disabled=!ok||!(vid&&!stream);$('liplive').disabled=!ok}catch(e){st.textContent='Lip reading is unavailable: '+e}}
+  if(inv){inv('lip_status').then(()=>{card.hidden=false;refresh()}).catch(()=>{card.hidden=true})}
+  $('lipinstall').onclick=async()=>{st.textContent='Choose lipreader-model.zip…';try{await inv('lip_install');}catch(e){if(e!=='cancelled')st.textContent='Install failed: '+e;else refresh();return}refresh()};
+  $('liplive').onchange=e=>{liveOn=e.target.checked;live=[];quietSince=talkStart=null};
+  // offline pass over a video file: 25 fps, face only
+  $('lipvid').onclick=async()=>{
+    if(!vid||stream||busy)return;busy=true;$('lipvid').disabled=true;vid.pause();$('play').textContent='Play and analyse';
+    const pg=$('lipprog');pg.style.display='block';const dur=vid.duration;const frames=[];sm=null;
+    try{
+      await setMode('VIDEO');let ts=performance.now();
+      for(let t=0;t<dur;t+=1/25){
+        vid.currentTime=t;await new Promise(r=>vid.addEventListener('seeked',r,{once:true}));
+        ts=Math.max(ts+1,performance.now());const fr=face.detectForVideo(vid,ts);
+        const l=fr.faceLandmarks?.[0];
+        if(l){const W=vid.videoWidth,H=vid.videoHeight,lm=l.map(q=>({x:q.x*W,y:q.y*H}));
+          const bs={};(fr.faceBlendshapes?.[0]?.categories||[]).forEach(c=>bs[c.categoryName]=c.score);
+          frames.push({t,g:crop(vid,lm),jaw:bs.jawOpen||0})}
+        else frames.push({t,g:null,jaw:0});
+        pg.firstElementChild.style.width=(t/dur*100).toFixed(1)+'%';st.textContent=`Reading mouth movements… ${fmtT(t)} of ${fmtT(dur)}`;
+      }
+      // find talking stretches from jaw movement, split long ones
+      const on=frames.map((f,i)=>{const w=frames.slice(Math.max(0,i-12),i+13).filter(x=>x.g);if(w.length<8||!f.g)return false;const m=w.reduce((a,x)=>a+x.jaw,0)/w.length;return Math.sqrt(w.reduce((a,x)=>a+(x.jaw-m)**2,0)/w.length)>.04});
+      const segs=[];let a=-1;
+      on.forEach((v,i)=>{if(v&&a<0)a=i;if((!v||i===on.length-1)&&a>=0){segs.push([a,v?i:i-1]);a=-1}});
+      const merged=[];segs.forEach(sg=>{const l=merged[merged.length-1];if(l&&sg[0]-l[1]<13)l[1]=sg[1];else merged.push([...sg])});
+      const parts=[];merged.forEach(([x,y])=>{x=Math.max(0,x-8);y=Math.min(frames.length-1,y+8);for(let i=x;i<=y;i+=375)parts.push([i,Math.min(y,i+374)])});
+      if(!parts.length){st.textContent='No talking found in this video.';return}
+      $('liptext').innerHTML='';
+      for(let k=0;k<parts.length;k++){const [x,y]=parts[k];st.textContent=`Lip reading part ${k+1} of ${parts.length}…`;
+        let last=null;const g=frames.slice(x,y+1).map(f=>f.g?(last=f.g):last).filter(Boolean);
+        if(g.length<10)continue;
+        try{addLine(frames[x].t,frames[y].t,await read(g))}catch(e){addLine(frames[x].t,frames[y].t,{text:'(failed: '+e+')',score:-9})}
+      }
+      st.textContent=`Done. Read ${parts.length} talking part${parts.length>1?'s':''}. Newest at the top.`;
+    }catch(e){st.textContent='Lip reading failed: '+(e.message||e)}
+    finally{busy=false;pg.style.display='none';$('lipvid').disabled=!ok}
+  };
+  return{
+    _crop:crop,
+    onSource(){sm=null;live=[];setTimeout(()=>{if(inv&&!card.hidden)refresh()},0)},
+    liveReset(){live=[];quietSince=talkStart=null},
+    liveFrame(src,t,r){
+      if(!liveOn||!ok||!r.F.face)return;
+      live.push({t,g:crop(src,r.F.face.lm)});
+      const talking=!!r.cues.talking;
+      if(talking){quietSince=null;if(talkStart==null)talkStart=t}
+      else if(talkStart!=null&&quietSince==null)quietSince=t;
+      // keep 1 s before talking starts
+      if(talkStart==null){while(live.length&&t-live[0].t>1)live.shift();return}
+      const ended=quietSince!=null&&t-quietSince>.7,long=t-talkStart>12;
+      if((ended||long)&&!busy){
+        const seg=live.slice();live=[];const t0=seg[0].t,t1=seg[seg.length-1].t;talkStart=long&&!ended?t:null;quietSince=null;
+        if(t1-t0<.8)return;busy=true;
+        read(resample(seg)).then(res=>addLine(t0,t1,res)).catch(e=>st.textContent='Lip reading failed: '+e).finally(()=>busy=false);
+      }
+    }
+  };
+})();
+window.__br={lip,openFile,get series(){return series},get last(){return lastFrame},summarise};
+boot();
+}
+</script>
+</body>
+</html>

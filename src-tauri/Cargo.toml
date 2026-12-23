@@ -1,0 +1,37 @@
+[package]
+name = "unspoken"
+version = "0.2.0"
+description = "On-device body language reader"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "unspoken_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The lip reader runs only on the PC build.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "api-17"] }
+tauri-plugin-dialog = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[features]
+default = ["ort-bundled"]
+# Downloads and links ONNX Runtime at build time (used for the Windows build).
+ort-bundled = ["ort/download-binaries", "ort/copy-dylibs", "ort/tls-native"]
+# For local checks without downloading ONNX Runtime.
+ort-dynamic = ["ort/load-dynamic"]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true
